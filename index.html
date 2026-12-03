@@ -6,99 +6,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Cartoon Studio</title>
 <style>
-body {
-  margin: 0;
-  padding: 20px;
-  background: #101525;
-  color: white;
-  font-family: Arial, sans-serif;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;
+ background:#101525;color:white;
+ font-family:Arial,sans-serif;
 }
-.container {
-  max-width: 650px;
-  margin: auto;
+.container{max-width:800px;margin:auto}
+h1{text-align:center;color:#72d5ff}
+.subtitle{text-align:center;color:#c5cce0}
+.box{
+ background:#202b40;padding:18px;
+ border-radius:14px;margin:16px 0;
 }
-h1 { color: #72d5ff; text-align: center; }
-p { color: #c5cce0; text-align: center; }
-.box {
-  background: #202b40;
-  padding: 18px;
-  border-radius: 14px;
-  margin: 15px 0;
+select,textarea,button{
+ width:100%;padding:13px;margin-top:10px;
+ border-radius:9px;border:0;font-size:16px;
 }
-select, textarea, button {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 13px;
-  margin-top: 10px;
-  border-radius: 9px;
-  border: none;
-  font-size: 16px;
+textarea{min-height:150px;background:#fff;color:#222}
+button{background:#3289ed;color:white;font-weight:bold;cursor:pointer}
+button:active{opacity:.8}
+.scene{
+ background:#263650;padding:15px;
+ margin-top:12px;border-radius:10px;
+ border-left:4px solid #72d5ff;
 }
-textarea { height: 150px; }
-button {
-  background: #3289ed;
-  color: white;
-  font-weight: bold;
-}
-.scene {
-  background: #263650;
-  padding: 12px;
-  margin-top: 10px;
-  border-radius: 9px;
-}
+.scene h3{color:#72d5ff}
+.prompt{color:#bcd7ee;font-size:14px}
+.small{color:#aebbd0}
 </style>
 </head>
 <body>
 <div class="container">
+
 <h1>🎬 AI Cartoon Studio</h1>
-<p>Create cartoons in any language!</p>
+<p class="subtitle">Bolalar uchun multfilm yaratish studiyasi</p>
 
 <div class="box">
-<h3>🌍 Choose language / Tilni tanlang</h3>
+<h3>🌍 Tilni tanlang</h3>
 <select id="language">
-<option>Uzbek</option>
-<option>English</option>
-<option>Russian</option>
-<option>Arabic</option>
-<option>Turkish</option>
-<option>Chinese</option>
-<option>Spanish</option>
-<option>French</option>
+<option value="Uzbek">🇺🇿 O‘zbekcha</option>
+<option value="English">🇬🇧 English</option>
+<option value="Russian">🇷🇺 Русский</option>
+<option value="Arabic">🇸🇦 العربية</option>
+<option value="Turkish">🇹🇷 Türkçe</option>
+<option value="Chinese">🇨🇳 中文</option>
+<option value="Spanish">🇪🇸 Español</option>
+<option value="French">🇫🇷 Français</option>
 </select>
 </div>
 
 <div class="box">
-<h3>📖 Write your cartoon story</h3>
-<textarea id="story" placeholder="Write your story here..."></textarea>
-<button onclick="makeScenes()">Create scenes</button>
+<h3>📖 Multfilm hikoyasini yozing</h3>
+<textarea id="story" placeholder="Hikoyangizni shu yerga yozing..."></textarea>
+<button onclick="makeScenes()">🎬 SAHNALARNI YARATISH</button>
+<p class="small" id="status"></p>
 </div>
 
 <div class="box">
-<h3>🎞️ Your cartoon scenes</h3>
-<div id="result">Your scenes will appear here.</div>
+<h2>🎞️ Multfilm sahnalari</h2>
+<div id="result">Hikoyangizni yozing va sahnalarni yarating.</div>
+<button onclick="downloadStory()">⬇️ SSENARIYNI YUKLAB OLISH</button>
 </div>
+
 </div>
 
 <script>
-function makeScenes() {
-  const story = document.getElementById("story").value.trim();
-  const result = document.getElementById("result");
+let scenes=[];
 
-  if (!story) {
-    result.textContent = "Please write a story first!";
-    return;
-  }
+function makeScenes(){
+ const story=document.getElementById("story").value.trim();
+ const result=document.getElementById("result");
+ const status=document.getElementById("status");
 
-  const parts = story.split(/[.!?]+/).filter(x => x.trim());
-  result.innerHTML = "";
+ if(!story){
+  status.textContent="Avval hikoya yozing!";
+  return;
+ }
 
-  parts.forEach((part, index) => {
-    const scene = document.createElement("div");
-    scene.className = "scene";
-    scene.textContent = "Scene " + (index + 1) + ": " + part.trim();
-    result.appendChild(scene);
-  });
+ // Hikoyani gaplarga ajratish
+ const sentences=story
+  .replace(/\n+/g," ")
+  .match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+
+ if(!sentences){
+  status.textContent="Hikoya topilmadi.";
+  return;
+ }
+
+ const clean=sentences.map(x=>x.trim()).filter(Boolean);
+
+ // Har ikki gapni bitta sahnaga birlashtirish
+ scenes=[];
+ for(let i=0;i<clean.length;i+=2){
+  scenes.push(clean.slice(i,i+2).join(" "));
+ }
+
+ result.innerHTML="";
+
+ scenes.forEach((text,index)=>{
+  const card=document.createElement("div");
+  card.className="scene";
+
+  const heading=document.createElement("h3");
+  heading.textContent="🎬 "+(index+1)+"-SAHNA";
+
+  const paragraph=document.createElement("p");
+  paragraph.textContent=text;
+
+  const prompt=document.createElement("p");
+  prompt.className="prompt";
+  prompt.textContent="🖼️ RASM UCHUN TAVSIF: "+text+
+   " 3D cartoon animation, colorful cinematic background, expressive characters, children's animation.";
+
+  card.append(heading,paragraph,prompt);
+  result.appendChild(card);
+ });
+
+ status.textContent="Tayyor! "+scenes.length+" ta sahna yaratildi.";
+}
+
+function downloadStory(){
+ if(scenes.length===0){
+  alert("Avval sahnalarni yarating!");
+  return;
+ }
+
+ const content=scenes.map((s,i)=>
+  "SAHNA "+(i+1)+"\n"+s
+ ).join("\n\n");
+
+ const blob=new Blob([content],{
+  type:"text/plain;charset=utf-8"
+ });
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="AI-Cartoon-senariy.txt";
+ a.click();
+ URL.revokeObjectURL(url);
 }
 </script>
 </body>
 </html>
+
