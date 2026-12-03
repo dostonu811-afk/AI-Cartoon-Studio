@@ -7,66 +7,47 @@
 <title>AI Cartoon Studio</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:18px;
- background:#101525;color:white;
- font-family:Arial,sans-serif;
-}
-.container{max-width:800px;margin:auto}
+body{margin:0;padding:16px;background:#101525;color:white;font-family:Arial}
+.container{max-width:850px;margin:auto}
 h1{text-align:center;color:#72d5ff}
 .subtitle{text-align:center;color:#c5cce0}
-.box{
- background:#202b40;padding:18px;
- border-radius:14px;margin:16px 0;
-}
-select,textarea,button{
- width:100%;padding:13px;margin-top:10px;
- border-radius:9px;border:0;font-size:16px;
-}
-textarea{min-height:150px;background:#fff;color:#222}
+.box{background:#202b40;padding:17px;border-radius:14px;margin:16px 0}
+select,textarea,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:9px;font-size:16px}
+textarea{min-height:170px;background:white;color:#222}
 button{background:#3289ed;color:white;font-weight:bold;cursor:pointer}
-button:active{opacity:.8}
-.scene{
- background:#263650;padding:15px;
- margin-top:12px;border-radius:10px;
- border-left:4px solid #72d5ff;
-}
+.scene{background:#263650;padding:15px;margin-top:14px;border-radius:10px;border-left:4px solid #72d5ff}
 .scene h3{color:#72d5ff}
-.prompt{color:#bcd7ee;font-size:14px}
+.prompt{background:#172337;padding:12px;border-radius:8px;overflow-wrap:anywhere;color:#bcd7ee}
 .small{color:#aebbd0}
+.secondary{background:#53657d}
 </style>
 </head>
 <body>
 <div class="container">
 
-<h1>🎬 AI Cartoon Studio</h1>
+<h1>🎬 AI CARTOON STUDIO</h1>
 <p class="subtitle">Bolalar uchun multfilm yaratish studiyasi</p>
 
 <div class="box">
-<h3>🌍 Tilni tanlang</h3>
+<h3>🌍 Multfilm tili</h3>
 <select id="language">
-<option value="Uzbek">🇺🇿 O‘zbekcha</option>
-<option value="English">🇬🇧 English</option>
-<option value="Russian">🇷🇺 Русский</option>
-<option value="Arabic">🇸🇦 العربية</option>
-<option value="Turkish">🇹🇷 Türkçe</option>
-<option value="Chinese">🇨🇳 中文</option>
-<option value="Spanish">🇪🇸 Español</option>
-<option value="French">🇫🇷 Français</option>
+<option>O‘zbekcha</option>
+<option>English</option>
+<option>Русский</option>
 </select>
 </div>
 
 <div class="box">
-<h3>📖 Multfilm hikoyasini yozing</h3>
-<textarea id="story" placeholder="Hikoyangizni shu yerga yozing..."></textarea>
+<h3>📖 Multfilm ssenariysi</h3>
+<textarea id="story" placeholder="Ertak yoki ssenariyni shu yerga joylang..."></textarea>
 <button onclick="makeScenes()">🎬 SAHNALARNI YARATISH</button>
 <p class="small" id="status"></p>
 </div>
 
 <div class="box">
-<h2>🎞️ Multfilm sahnalari</h2>
-<div id="result">Hikoyangizni yozing va sahnalarni yarating.</div>
-<button onclick="downloadStory()">⬇️ SSENARIYNI YUKLAB OLISH</button>
+<h2>🎞️ TAYYOR SAHNALAR</h2>
+<div id="result">Hozircha sahnalar yo‘q.</div>
+<button onclick="downloadStory()">⬇️ BARCHA SSENARIYNI YUKLASH</button>
 </div>
 
 </div>
@@ -80,74 +61,130 @@ function makeScenes(){
  const status=document.getElementById("status");
 
  if(!story){
-  status.textContent="Avval hikoya yozing!";
+  status.textContent="Avval ssenariy yozing!";
   return;
  }
 
- // Hikoyani gaplarga ajratish
- const sentences=story
-  .replace(/\n+/g," ")
-  .match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+ let lines=story
+ .replace(/\r/g,"")
+ .replace(/\*\*/g,"")
+ .split("\n")
+ .map(x=>x.trim())
+ .filter(Boolean);
 
- if(!sentences){
-  status.textContent="Hikoya topilmadi.";
-  return;
+ let groups=[];
+ let current=[];
+
+ // SAHNA sarlavhalari bo‘yicha ajratish
+ let hasHeadings=lines.some(x=>/SAHNA/i.test(x));
+
+ if(hasHeadings){
+  lines.forEach(line=>{
+   if(/SAHNA/i.test(line) && current.length){
+    groups.push(current.join("\n"));
+    current=[];
+   }
+   current.push(line);
+  });
+  if(current.length) groups.push(current.join("\n"));
+ }else{
+  // Bo‘sh qatorlar bo‘yicha ajratish
+  let blocks=story.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+
+  if(blocks.length>1){
+   groups=blocks;
+  }else{
+   let sentences=story.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[];
+   sentences=sentences.map(x=>x.trim()).filter(Boolean);
+
+   for(let i=0;i<sentences.length;i+=2){
+    groups.push(sentences.slice(i,i+2).join(" "));
+   }
+  }
  }
 
- const clean=sentences.map(x=>x.trim()).filter(Boolean);
-
- // Har ikki gapni bitta sahnaga birlashtirish
- scenes=[];
- for(let i=0;i<clean.length;i+=2){
-  scenes.push(clean.slice(i,i+2).join(" "));
- }
+ scenes=groups.map((text,index)=>({
+  title:"SAHNA "+(index+1),
+  text:text.replace(/^#+\s*/gm,"").trim()
+ }));
 
  result.innerHTML="";
 
- scenes.forEach((text,index)=>{
-  const card=document.createElement("div");
+ scenes.forEach((scene,index)=>{
+  let card=document.createElement("div");
   card.className="scene";
 
-  const heading=document.createElement("h3");
-  heading.textContent="🎬 "+(index+1)+"-SAHNA";
+  let title=document.createElement("h3");
+  title.textContent="🎬 "+scene.title;
 
-  const paragraph=document.createElement("p");
-  paragraph.textContent=text;
+  let content=document.createElement("p");
+  content.textContent=scene.text;
 
-  const prompt=document.createElement("p");
+  let promptTitle=document.createElement("h4");
+  promptTitle.textContent="🖼️ AI RASM PROMPTI";
+
+  let prompt=document.createElement("p");
   prompt.className="prompt";
-  prompt.textContent="🖼️ RASM UCHUN TAVSIF: "+text+
-   " 3D cartoon animation, colorful cinematic background, expressive characters, children's animation.";
+  prompt.textContent=
+   "Create a high-quality 3D animated children's cartoon scene. "+
+   "Colorful cinematic environment, expressive characters, beautiful lighting, "+
+   "consistent character appearance. Scene description: "+scene.text;
 
-  card.append(heading,paragraph,prompt);
+  let copy=document.createElement("button");
+  copy.className="secondary";
+  copy.textContent="📋 SAHNANI NUSXALASH";
+  copy.onclick=()=>copyText(scene.text);
+
+  let copyPrompt=document.createElement("button");
+  copyPrompt.className="secondary";
+  copyPrompt.textContent="🖼️ PROMPTNI NUSXALASH";
+  copyPrompt.onclick=()=>copyText(prompt.textContent);
+
+  card.append(title,content,promptTitle,prompt,copy,copyPrompt);
   result.appendChild(card);
  });
 
  status.textContent="Tayyor! "+scenes.length+" ta sahna yaratildi.";
 }
 
+function copyText(text){
+ if(navigator.clipboard && window.isSecureContext){
+  navigator.clipboard.writeText(text)
+  .then(()=>alert("Nusxalandi!"))
+  .catch(()=>fallbackCopy(text));
+ }else{
+  fallbackCopy(text);
+ }
+}
+
+function fallbackCopy(text){
+ let area=document.createElement("textarea");
+ area.value=text;
+ document.body.appendChild(area);
+ area.select();
+ document.execCommand("copy");
+ area.remove();
+ alert("Nusxalandi!");
+}
+
 function downloadStory(){
- if(scenes.length===0){
+ if(!scenes.length){
   alert("Avval sahnalarni yarating!");
   return;
  }
 
- const content=scenes.map((s,i)=>
-  "SAHNA "+(i+1)+"\n"+s
- ).join("\n\n");
+ let content=scenes.map((s,i)=>
+  "SAHNA "+(i+1)+"\n"+s.text
+ ).join("\n\n----------------\n\n");
 
- const blob=new Blob([content],{
-  type:"text/plain;charset=utf-8"
- });
-
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
+ let blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");
  a.href=url;
  a.download="AI-Cartoon-senariy.txt";
  a.click();
- URL.revokeObjectURL(url);
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 </script>
 </body>
 </html>
-
